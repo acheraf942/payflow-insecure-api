@@ -1,0 +1,12 @@
+title = "PayFlow gitleaks configuration"
+
+# Keep all the default gitleaks detection rules.
+[extend]
+useDefault = true
+
+# Single, narrow exception: the exact fake Stripe key used by tests/test_api.py.
+# We allowlist the value, not the file: any other secret added to the tests
+# (or anywhere else) is still reported.
+[[allowlists]]
+description = "Fake Stripe test key used only by tests/test_api.py"
+regexes = ['''^sk_test_51PayFlowUnitTestMockKey0+$''']
