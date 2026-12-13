@@ -24,11 +24,15 @@ jobs:
           # sinon gitleaks ne verrait pas les secrets cachés dans les anciens commits
           fetch-depth: 0
 
-      - name: Lancer Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Même version qu'en local pour avoir le même résultat
-          GITLEAKS_VERSION: 8.30.1
-          # Il lit tout seul le fichier .gitleaks.toml à la racine (notre allowlist)
-          # Si un secret est trouvé, le job échoue et le workflow passe au rouge
+      - name: Installer Gitleaks
+        # Même version qu'en local pour avoir le même résultat
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks version
+
+      - name: Scanner tout l'historique Git
+        # "git ." = on scanne tous les commits du dépôt, pas juste le dernier push
+        # Il lit tout seul le fichier .gitleaks.toml à la racine (notre allowlist)
+        # --redact = on cache la valeur des secrets dans les logs
+        # Si un secret est trouvé, la commande renvoie une erreur et le workflow passe au rouge
+        run: ./gitleaks git . --redact --verbose
