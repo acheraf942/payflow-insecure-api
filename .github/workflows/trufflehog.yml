@@ -1,0 +1,38 @@
+name: Secrets vérifiés (TruffleHog)
+
+# Se lance à chaque push sur n'importe quelle branche et sur les PR vers main
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+# Droits minimum : juste lire le code
+permissions:
+  contents: read
+
+jobs:
+  trufflehog:
+    name: Scan des secrets avec TruffleHog
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          # 0 = on récupère TOUT l'historique Git, pas juste le dernier commit
+          fetch-depth: 0
+
+      - name: Lancer TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          # On donne seulement "head" (le commit actuel) sans "base" :
+          # TruffleHog scanne alors tout l'historique jusqu'à ce commit.
+          # Sinon, sur un push, il ne regarde que les nouveaux commits.
+          head: ${{ github.sha }}
+          # --only-verified = on ne remonte que les secrets qui marchent vraiment
+          # (TruffleHog les teste auprès du vrai service : AWS, GitHub, Stripe...)
+          # Pas besoin de rajouter --fail : l'action le met déjà toute seule,
+          # et si on le met 2 fois TruffleHog plante ("flag 'fail' cannot be repeated")
+          # --fail = le workflow passe au rouge si un secret vérifié est trouvé
+          extra_args: --only-verified
