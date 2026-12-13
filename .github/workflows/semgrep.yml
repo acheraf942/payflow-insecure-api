@@ -30,6 +30,9 @@ jobs:
         # --sarif = format standard que GitHub sait afficher dans l'onglet Security
         # --error = la commande échoue s'il y a au moins un résultat (Quality Gate bloquante)
         # --metrics off = on n'envoie pas de statistiques à Semgrep
+        # app/ = on scanne seulement le code de l'application (rôle du SAST).
+        # L'IaC (infra/) est vérifiée par Checkov et le Dockerfile par Trivy :
+        # un scanner par domaine, sinon le même problème bloquerait 2 workflows.
         run: >
           semgrep scan
           --config p/default
@@ -37,6 +40,7 @@ jobs:
           --metrics off
           --sarif --output semgrep.sarif
           --error
+          app/
 
       - name: Envoyer le rapport SARIF dans l'onglet Security
         # always() = on envoie le rapport même si l'étape d'avant a échoué,
