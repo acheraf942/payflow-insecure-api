@@ -8,5 +8,5 @@ python-multipart==0.0.31
 httpx==0.26.0
 pytest==9.0.3
 
-# Transitive dependency of FastAPI - security pin
+# Dépendance indirecte de FastAPI - version fixée pour la sécurité
 starlette==1.10.0

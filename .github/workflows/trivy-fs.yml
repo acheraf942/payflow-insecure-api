@@ -14,12 +14,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Récupération du dépôt
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - name: Trivy JSON report
+      - name: Analyse Trivy et rapport JSON
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
@@ -29,7 +29,7 @@ jobs:
           output: 'trivy-fs-results.json'
           exit-code: '0'
 
-      - name: Trivy SARIF and Quality Gate
+      - name: Analyse Trivy et contrôle bloquant
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
@@ -42,7 +42,7 @@ jobs:
           limit-severities-for-sarif: true
           exit-code: '1'
 
-      - name: Upload scan artifacts
+      - name: Sauvegarde des rapports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -51,7 +51,7 @@ jobs:
             trivy-fs-results.json
             trivy-fs-results.sarif
 
-      - name: Upload SARIF to GitHub Security
+      - name: Publication du rapport SARIF
         if: always() && hashFiles('trivy-fs-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
