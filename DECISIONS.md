@@ -19,8 +19,8 @@
 ---
 
 ## 3. SCA — Direct vs. Transitive Dependencies & Reachability
-* **Concrete example from this repository:** *(e.g. `fastapi` → `starlette`, `requests` → `urllib3`)*
-* **Reachability assessment methodology:** *(how to verify whether a vulnerable function is actually reachable at runtime)*
+
+FastAPI 0.109.0 (direct) installed Starlette 0.35.1 (transitive), affected by CVE-2024-47874 (HIGH, multipart DoS). Code review found no Form, File, UploadFile or request.form() usage; the vulnerable parser appears unreachable. FastAPI was upgraded to 0.168.0 and Starlette pinned to 1.10.0. Trivy findings decreased from 35 to 0, including transitive dependencies. All 6 tests passed; no .trivyignore required.
 
 ---
 
