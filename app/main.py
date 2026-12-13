@@ -24,9 +24,12 @@ def health_check():
 def list_merchant_transactions(merchant_id: str):
     conn = get_connection()
     cursor = conn.cursor()
-    # Direct string interpolation of user input into SQL query (SQL Injection)
+    # Requête paramétrée : le "?" est remplacé par la base de données elle-même,
+    # merchant_id est toujours traité comme une valeur et jamais comme du SQL
+    # (avant : f-string => injection SQL avec ' OR '1'='1)
     cursor.execute(
-        f"SELECT id, merchant_id, amount, currency, status FROM transactions WHERE merchant_id = '{merchant_id}'"
+        "SELECT id, merchant_id, amount, currency, status FROM transactions WHERE merchant_id = ?",
+        (merchant_id,),
     )
     rows = [dict(row) for row in cursor.fetchall()]
     conn.close()
@@ -35,16 +38,22 @@ def list_merchant_transactions(merchant_id: str):
 
 @app.get("/diagnostics/check-host")
 def check_partner_host(host: str):
-    # Executes shell command directly with unsanitized query parameter (Command Injection)
-    cmd = f"echo Host check queued for {host}"
-    output = subprocess.check_output(cmd, shell=True, text=True)
+    # Arguments passés en liste et sans shell=True : pas de /bin/sh au milieu,
+    # donc ; | && dans host ne sont plus interprétés, host reste un simple texte
+    # (avant : shell=True => injection de commande avec "x; whoami")
+    output = subprocess.check_output(["echo", "Host check queued for", host], text=True)
     return {"host": host, "status": "checked", "detail": output.strip()}
 
 
 @app.post("/webhooks/parse-config")
 def parse_webhook_config(payload: WebhookConfigPayload):
-    # Unsafe YAML deserialization using full Loader
-    parsed = yaml.load(payload.config_yaml, Loader=yaml.Loader)
+    # safe_load ne crée que des types simples (dict, list, str, int...)
+    # et refuse les tags !!python/... qui permettaient d'exécuter du code
+    # (avant : yaml.Loader => exécution de code avec !!python/object/apply)
+    try:
+        parsed = yaml.safe_load(payload.config_yaml)
+    except yaml.YAMLError:
+        raise HTTPException(status_code=400, detail="Invalid YAML")
     if not isinstance(parsed, dict):
         raise HTTPException(status_code=400, detail="Invalid YAML mapping")
     return {"status": "parsed", "config": parsed}
@@ -69,5 +78,9 @@ def get_invoice_cache_etag(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
 
     raw_cache_key = f"{row['invoice_id']}:{row['amount']}:{row['currency']}"
-    etag = hashlib.md5(raw_cache_key.encode("utf-8")).hexdigest()
+    # Faux positif Semgrep : MD5 sert juste à faire un ETag de cache HTTP,
+    # pas pour un mot de passe, une signature ou de la sécurité.
+    # Le CDN attend un MD5 de 32 caractères (test test_invoice_cache_etag_format),
+    # passer à SHA-256 casserait ce contrat. On ignore seulement cette règle sur cette ligne.
+    etag = hashlib.md5(raw_cache_key.encode("utf-8")).hexdigest()  # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5
     return {"invoice_id": invoice_id, "etag": etag}

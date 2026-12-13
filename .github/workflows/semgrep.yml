@@ -1,0 +1,51 @@
+name: SAST (Semgrep)
+
+# Se lance à chaque push sur n'importe quelle branche et sur les PR vers main
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  # Nécessaire pour envoyer le rapport SARIF dans l'onglet Security de GitHub
+  security-events: write
+
+jobs:
+  semgrep:
+    name: Analyse statique avec Semgrep
+    runs-on: ubuntu-latest
+    # On utilise l'image Docker officielle de Semgrep (rien à installer)
+    container:
+      image: semgrep/semgrep
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Scanner le code avec Semgrep
+        # p/default + p/python : testé en local, c'est la combinaison qui trouve
+        # les 3 failles (SQL, commande, YAML). p/python seul ratait l'injection SQL.
+        # --sarif = format standard que GitHub sait afficher dans l'onglet Security
+        # --error = la commande échoue s'il y a au moins un résultat (Quality Gate bloquante)
+        # --metrics off = on n'envoie pas de statistiques à Semgrep
+        # app/ = on scanne seulement le code de l'application (rôle du SAST).
+        # L'IaC (infra/) est vérifiée par Checkov et le Dockerfile par Trivy :
+        # un scanner par domaine, sinon le même problème bloquerait 2 workflows.
+        run: >
+          semgrep scan
+          --config p/default
+          --config p/python
+          --metrics off
+          --sarif --output semgrep.sarif
+          --error
+          app/
+
+      - name: Envoyer le rapport SARIF dans l'onglet Security
+        # always() = on envoie le rapport même si l'étape d'avant a échoué,
+        # sinon on ne verrait jamais les failles qui ont bloqué le workflow
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep.sarif
