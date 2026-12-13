@@ -18,9 +18,9 @@
 
 ---
 
-## 3. SCA — Direct vs. Transitive Dependencies & Reachability
+## 3. SCA — Dépendances directes, transitives et atteignabilité
 
-FastAPI 0.109.0 (direct) installed Starlette 0.35.1 (transitive), affected by CVE-2024-47874 (HIGH, multipart DoS). Code review found no Form, File, UploadFile or request.form() usage; the vulnerable parser appears unreachable. FastAPI was upgraded to 0.168.0 and Starlette pinned to 1.10.0. Trivy findings decreased from 35 to 0, including transitive dependencies. All 6 tests passed; no .trivyignore required.
+FastAPI 0.109.0 est une dépendance directe qui installe Starlette 0.35.1, une dépendance transitive touchée par la CVE-2024-47874 (déni de service). Après analyse du code, la fonction vulnérable de traitement des formulaires ne semble pas utilisée. Nous avons mis à jour FastAPI vers la version 0.168.0 et fixé Starlette à la version 1.10.0. Le scan incluant les dépendances transitives est passé de 35 à 0 vulnérabilité détectée. Les 6 tests sont réussis. Aucune exception Trivy nécessaire.
 
 ---
 
@@ -34,5 +34,6 @@ FastAPI 0.109.0 (direct) installed Starlette 0.35.1 (transitive), affected by CV
 
 ---
 
-## 5. Automated Risk Triage — Real Trivy Export vs. Enriched Mock Dataset
-* **Raw Trivy output vs. P0–P4 Risk Matrix:** *(explain what metadata a raw SCA scanner lacks — asset exposure, CISA KEV status, code reachability — and why a CVSS 9.8/10.0 `UNREACHABLE` CVE drops to `P4` while an actively exploited CVE escalates to `P0`)*
+## 5. Priorisation automatisée des vulnérabilités
+
+Le moteur classe 12 alertes Mock et 28 alertes Trivy selon le contexte, la sévérité et l'exploitabilité. Le Mock contient 2 P0, 2 P1, 2 P2, 3 P3 et 3 P4. Trivy contient 12 P2 et 16 P3. Le rapport brut ne permet pas de confirmer l'exposition des actifs, leur atteignabilité ou leur présence dans CISA KEV. Le contexte est donc fixé à 3 et l'exploitabilité à 1 par défaut. Dans le Mock, une CVE critique non atteignable obtient un score nul (P4), tandis qu'une CVE critique exploitée sur un actif exposé peut atteindre 27 (P0). Le CVSS seul ne suffit donc pas pour déterminer l'urgence de correction.
