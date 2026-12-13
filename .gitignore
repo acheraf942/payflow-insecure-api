@@ -5,3 +5,10 @@ venv/
 .env
 *.db
 .pytest_cache/
+
+# Fichiers locaux Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
