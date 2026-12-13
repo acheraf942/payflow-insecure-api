@@ -24,9 +24,12 @@ def health_check():
 def list_merchant_transactions(merchant_id: str):
     conn = get_connection()
     cursor = conn.cursor()
-    # Direct string interpolation of user input into SQL query (SQL Injection)
+    # Requête paramétrée : le "?" est remplacé par la base de données elle-même,
+    # merchant_id est toujours traité comme une valeur et jamais comme du SQL
+    # (avant : f-string => injection SQL avec ' OR '1'='1)
     cursor.execute(
-        f"SELECT id, merchant_id, amount, currency, status FROM transactions WHERE merchant_id = '{merchant_id}'"
+        "SELECT id, merchant_id, amount, currency, status FROM transactions WHERE merchant_id = ?",
+        (merchant_id,),
     )
     rows = [dict(row) for row in cursor.fetchall()]
     conn.close()
