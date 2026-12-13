@@ -38,9 +38,10 @@ def list_merchant_transactions(merchant_id: str):
 
 @app.get("/diagnostics/check-host")
 def check_partner_host(host: str):
-    # Executes shell command directly with unsanitized query parameter (Command Injection)
-    cmd = f"echo Host check queued for {host}"
-    output = subprocess.check_output(cmd, shell=True, text=True)
+    # Arguments passés en liste et sans shell=True : pas de /bin/sh au milieu,
+    # donc ; | && dans host ne sont plus interprétés, host reste un simple texte
+    # (avant : shell=True => injection de commande avec "x; whoami")
+    output = subprocess.check_output(["echo", "Host check queued for", host], text=True)
     return {"host": host, "status": "checked", "detail": output.strip()}
 
 
