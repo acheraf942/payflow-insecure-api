@@ -1,0 +1,34 @@
+name: Secrets (Gitleaks)
+
+# Se lance à chaque push sur n'importe quelle branche et sur les PR vers main
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+# Droits minimum : juste lire le code
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Scan des secrets avec Gitleaks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+        with:
+          # 0 = on récupère TOUT l'historique Git (par défaut c'est juste le dernier commit)
+          # sinon gitleaks ne verrait pas les secrets cachés dans les anciens commits
+          fetch-depth: 0
+
+      - name: Lancer Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Même version qu'en local pour avoir le même résultat
+          GITLEAKS_VERSION: 8.30.1
+          # Il lit tout seul le fichier .gitleaks.toml à la racine (notre allowlist)
+          # Si un secret est trouvé, le job échoue et le workflow passe au rouge
