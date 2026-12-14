@@ -1,0 +1,51 @@
+name: Trivy Image - Conteneur
+
+# Se lance à chaque push sur n'importe quelle branche et sur les PR vers main
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  # Nécessaire pour envoyer le rapport SARIF dans l'onglet Security de GitHub
+  security-events: write
+
+jobs:
+  trivy-image:
+    name: Build de l'image et scan avec Trivy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        # On construit l'image avec notre Dockerfile (multi-stage, distroless, nonroot)
+        run: docker build -t payflow-api:${{ github.sha }} .
+
+      - name: Scanner l'image avec Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: payflow-api:${{ github.sha }}
+          # On ne regarde que les CVE graves
+          severity: "HIGH,CRITICAL"
+          # On ignore les CVE qui n'ont pas encore de correctif (on ne peut rien y faire)
+          ignore-unfixed: true
+          # Rapport au format SARIF pour l'onglet Security
+          format: "sarif"
+          output: "trivy-image.sarif"
+          # Le SARIF ne garde que les HIGH/CRITICAL (sinon il met toutes les sévérités)
+          limit-severities-for-sarif: true
+          # 1 = le workflow échoue s'il reste une CVE HIGH/CRITICAL corrigeable
+          exit-code: "1"
+
+      - name: Envoyer le rapport SARIF dans l'onglet Security
+        # always() = on envoie le rapport même si le scan a fait échouer le job
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: "trivy-image.sarif"
+          # Catégorie à part pour ne pas mélanger avec les résultats de Trivy FS
+          category: "trivy-image"
