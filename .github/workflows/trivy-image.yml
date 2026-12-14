@@ -44,7 +44,7 @@ jobs:
       - name: Envoyer le rapport SARIF dans l'onglet Security
         # always() = on envoie le rapport même si le scan a fait échouer le job
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: "trivy-image.sarif"
           # Catégorie à part pour ne pas mélanger avec les résultats de Trivy FS

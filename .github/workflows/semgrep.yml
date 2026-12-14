@@ -46,6 +46,6 @@ jobs:
         # always() = on envoie le rapport même si l'étape d'avant a échoué,
         # sinon on ne verrait jamais les failles qui ont bloqué le workflow
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: semgrep.sarif
