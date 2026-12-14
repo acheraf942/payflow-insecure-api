@@ -1,0 +1,29 @@
+# Fichiers à NE PAS envoyer à Docker pendant le build.
+# Sans ce fichier, "COPY . ." mettait tout le dossier dans l'image (historique Git compris).
+
+# Historique Git et CI : peuvent contenir d'anciens secrets, inutiles pour faire tourner l'appli
+.git/
+.github/
+.gitignore
+.gitleaks.toml
+
+# Secrets locaux
+.env
+.env.*
+
+# Pas du code de l'application
+infra/
+tests/
+triage/
+docs/
+*.md
+Dockerfile
+.dockerignore
+
+# Fichiers générés en local (venv, cache, base SQLite)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
