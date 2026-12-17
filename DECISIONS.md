@@ -1,6 +1,6 @@
 # 📑 Security Architecture Decisions & Triage Log (`payflow-insecure-api`)
 
-**Author(s):** *(Your Name(s))*  
+**Author(s):** Acheraf Kouider, Mael Aidibe  
 **Target Length:** 1 page maximum — concise, factual, and technical.
 
 ---
